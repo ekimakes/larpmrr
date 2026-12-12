@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f5ef">
   <meta name="apple-mobile-web-app-title" content="LarpMRR">
-  <link rel="icon" type="image/png" href="icon-180.png">
-  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-180.png?v=fb6c0463ccf7">
+  <link rel="apple-touch-icon" href="icon-180.png?v=fb6c0463ccf7">
   <title>LarpMRR: print revenue screenshots you never earned</title>
   <meta name="description" content="Make iPhone payment notification screenshots for your totally real startup. Satire.">
   <meta property="og:type" content="website">
@@ -16,15 +16,21 @@
   <meta property="og:image" content="https://larpmrr.com/og.jpg">
   <meta property="og:image:alt" content="LarpMRR’s payment app picker and a live preview of a fictional payment screenshot.">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- Keep closed dialogs and decorative art out of the layout even if CSS fails. -->
+  <style>
+    dialog:not([open]), .engraving { display: none; }
+    .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; }
+    canvas { max-width: 100%; }
+  </style>
+  <link rel="stylesheet" href="styles.css?v=2430908984ac">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="masthead">
     <div class="mast-inner">
-      <img class="mark" src="icon-180.png" width="60" height="60" alt="">
+      <img class="mark" src="icon-180.png?v=fb6c0463ccf7" width="60" height="60" alt="">
       <h1>LarpMRR</h1>
       <p class="tagline">Fake flex for everyone.</p>
       <nav aria-label="Project">
@@ -43,7 +49,7 @@
       <div class="stage-head">
         <span class="live">Live preview</span>
         <div class="seg seg-dark" data-bind="crop" role="group" aria-label="Screenshot crop">
-          <button type="button" data-value="auto">Notifications</button>
+          <button type="button" data-value="auto">Alerts only</button>
           <button type="button" data-value="full">Full screen</button>
         </div>
         <button type="button" class="icon-btn" id="expand" title="Enlarge preview" aria-label="Enlarge preview"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6"/></svg></button>
@@ -52,8 +58,8 @@
         <canvas id="preview" aria-label="Generated screenshot"></canvas>
       </button>
       <dl class="ledger">
-        <div><dt>On this screen</dt><dd id="total">$0</dd></div>
-        <div title="Estimated from payments per hour × 8,760"><dt>Extrapolated ARR</dt><dd id="arr">$0</dd></div>
+        <div><dt>Batch total</dt><dd id="total">$0</dd></div>
+        <div title="Average hourly payments in USD × 8,760"><dt>Projected ARR</dt><dd id="arr">$0</dd></div>
       </dl>
       <div class="exports">
         <div class="actions">
@@ -116,7 +122,7 @@
             <label class="field">Notifications
               <span class="range"><input type="range" aria-label="Number of notifications" min="1" max="14" step="1" data-bind="gen.count"><output data-for="gen.count"></output></span>
             </label>
-            <label class="field">Prices (comma-separated)
+            <label class="field"><span>Prices <span class="fine">· comma-separated</span></span>
               <input type="text" data-bind="gen.prices" placeholder="19, 29, 49, 99">
             </label>
             <label class="field">Currency
@@ -283,7 +289,7 @@
           <p class="hint" data-show="expanded">Set a limit to stack older alerts under Notification Centre.</p>
           <div class="checks">
             <label><input type="checkbox" data-bind="screen.bold"> Bold Text is on <span class="fine">(the accessibility setting)</span></label>
-            <label><input type="checkbox" data-bind="screen.pile"> Pile the last two at the bottom, like a long list</label>
+            <label><input type="checkbox" data-bind="screen.pile"> Stack older alerts when the screen fills up</label>
             <label><input type="checkbox" data-bind="screen.statusBar"> Status bar <span class="fine">(full screen)</span></label>
             <label><input type="checkbox" data-bind="screen.controls"> Flashlight, camera and home bar <span class="fine">(full screen)</span></label>
             <label><input type="checkbox" data-bind="screen.focus"> Personal focus is on</label>
@@ -304,18 +310,18 @@
     <button type="button" class="icon-btn btn-line" id="dockUndo" title="Undo last print" aria-label="Undo last print" hidden><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6 M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
     <button type="button" class="btn btn-save" id="dockSave">Save</button>
   </div>
-  <dialog class="peek" id="peek" aria-label="Full size preview">
+  <dialog class="zoom-preview" id="peek" aria-label="Full size preview">
     <button type="button" aria-label="Close preview" autofocus><canvas></canvas><span>Click or tap to close</span></button>
   </dialog>
   <div class="dropzone" aria-hidden="true"><span>Drop it to use as the wallpaper</span></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js"></script>
-  <script src="js/icon-data.js"></script>
-  <script src="js/icons.js"></script>
-  <script src="js/wallpaper-thumbs.js"></script>
-  <script src="js/wallpapers.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=7e584a824a33"></script>
+  <script src="js/icon-data.js?v=14a35cc13558"></script>
+  <script src="js/icons.js?v=4834a93feacb"></script>
+  <script src="js/wallpaper-thumbs.js?v=a1f448c9b2b5"></script>
+  <script src="js/wallpapers.js?v=d6a5c2304c15"></script>
+  <script src="js/render.js?v=acda32721e9f"></script>
+  <script src="js/app.js?v=95ed103f61c2"></script>
 </body>
 </html>

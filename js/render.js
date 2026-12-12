@@ -742,8 +742,8 @@
       const ly = baseline - size * 0.8;
       const [sx, sy] = card.toScreen(lx, ly);
       env.red.push({
-        x: sx, y: sy, w: (run.x2 - run.x1) * card.s, h: size * 1.02 * card.s, size: size * card.s,
-        clipTop: card.clipTop, key: `${card.key}:${tag}:${n++}`, kind: run.kind,
+        x: sx, y: sy, w: run.x2 - run.x1, h: size * 1.02, size,
+        key: `${card.key}:${tag}:${n++}`, kind: run.kind,
       });
       run = null;
     };
@@ -812,23 +812,15 @@
     ctx.restore();
   }
 
-  // x, y: top-left of the full-size card. Piled cards are drawn shrunk about their top centre.
+  // x, y are the top-left of the visible card.
   function drawCard(env, row, x, y, cw, m, o) {
     o = o || {};
     const { ctx, pal, st } = env;
-    const s = o.scale || 1;
-    const card = {
-      s,
-      clipTop: o.clipTop == null ? null : o.clipTop,
-      key: row.id,
-      toScreen: (lx, ly) => [x + cw / 2 + (lx - cw / 2) * s, y + ly * s],
-    };
-    glassPanel(env, x + (cw - cw * s) / 2, y, cw * s, m.h * s, RADIUS * s, { kind: 'card' });
+    const card = { key: row.id, toScreen: (lx, ly) => [x + lx, y + ly] };
+    glassPanel(env, x, y, cw, m.h, RADIUS, { kind: 'card' });
 
     ctx.save();
-    ctx.translate(x + cw / 2, y);
-    ctx.scale(s, s);
-    ctx.translate(-cw / 2, 0);
+    ctx.translate(x, y);
     const iy = (m.h - ICON) / 2 + 0.3;
     LM.drawIcon(ctx, row.provider, PADL, iy, ICON, st);
     if (o.badge) drawBadge(env, PADL + ICON + 3.7, iy - 4.3, o.badge);
@@ -866,56 +858,41 @@
     ctx.restore();
   }
 
-  // Positions for a vertical list, with the last two tucked into the pile.
-  function listPlan(env, rows, y0, allowPile) {
-    const cw = env.W - env.dev.margin * 2;
-    const meas = rows.map((r) => measureCard(env, r, cw));
-    const pile = allowPile !== false && env.st.screen.pile && rows.length >= 4;
-    const fullN = pile ? rows.length - 2 : rows.length;
-    const items = [];
-    let y = y0;
-    for (let i = 0; i < fullN; i++) {
-      items.push({ i, y, scale: 1 });
-      y += meas[i].h + env.dev.gap;
+  // Only draw the edges of cards behind the front one. Drawing their text
+  // through the glass also lets redactions spill onto neighbouring cards.
+  function drawBacks(env, x, y, width, height, count) {
+    for (let k = count; k >= 1; k--) {
+      glassPanel(env, x + 10.5 * k, y + 8 * k, width - 21 * k, height, RADIUS, { kind: 'ghost' });
     }
-    let bottom = fullN ? y - env.dev.gap : y0;
-    const piles = [];
-    if (pile) {
-      const s1 = 0.976;
-      const s2 = 0.9;
-      const top1 = bottom - 24;
-      const bottom1 = top1 + meas[fullN].h * s1;
-      const top2 = bottom1 + 23 - meas[fullN + 1].h * s2;
-      piles.push({ i: fullN + 1, y: top2, scale: s2, clipTop: bottom1 - RADIUS * 0.3 });
-      piles.push({ i: fullN, y: top1, scale: s1, clipTop: bottom - RADIUS * 0.3 });
-      bottom = bottom1 + 23;
-    }
-    return { cw, meas, items, piles, bottom };
   }
 
-  // A phone screen only holds so much: drop the oldest rows until the list
-  // (with its pile) ends above `limit`, the way iOS tucks them away.
-  function fitRows(env, rows, y0, limit, pileWhenFits) {
-    const pileOK = !!env.st.screen.pile;
-    const use = pileWhenFits && pileOK;
-    if (listPlan(env, rows, y0, use).bottom <= limit) return { rows, pile: use };
-    let k = rows.length;
-    const min = pileOK ? 4 : 1;
-    while (k > min && listPlan(env, rows.slice(0, k), y0, pileOK).bottom > limit) k--;
-    return { rows: rows.slice(0, k), pile: pileOK };
-  }
-
-  function drawList(env, rows, y0, allowPile) {
-    const plan = listPlan(env, rows, y0, allowPile);
-    const x = env.dev.margin;
-    // back to front: each card covers the top of the one tucked under it
-    for (const p of plan.piles) drawCard(env, rows[p.i], x, p.y, plan.cw, plan.meas[p.i], { scale: p.scale, clipTop: p.clipTop });
-    for (const it of plan.items) drawCard(env, rows[it.i], x, it.y, plan.cw, plan.meas[it.i]);
-    if (rows.length) {
-      env.top = Math.min(env.top, y0);
-      env.bottom = Math.max(env.bottom, plan.bottom);
+  // Measure once, keeping the newest complete cards that fit. The lock screen
+  // aligns the same layout to the bottom of the available space.
+  function drawList(env, rows, start, limit, bottomAligned = false) {
+    const { margin, gap } = env.dev;
+    const cw = env.W - 2 * margin;
+    const cards = [];
+    let height = 0;
+    for (const row of rows) {
+      const m = measureCard(env, row, cw);
+      const y = cards.length ? height + gap : 0;
+      if (y + m.h > limit - start) break;
+      cards.push({ row, m, y });
+      height = y + m.h;
     }
-    return plan.bottom;
+    if (!cards.length) return start;
+    const hidden = rows.length - cards.length;
+    const backs = env.st.screen.pile ? Math.min(2, hidden, Math.floor((limit - start - height) / 8)) : 0;
+    height += backs * 8;
+    const top = bottomAligned ? limit - height : start;
+    const last = cards[cards.length - 1];
+    drawBacks(env, margin, top + last.y, cw, last.m.h, backs);
+    for (const { row, m, y } of cards) {
+      drawCard(env, row, margin, top + y, cw, m);
+    }
+    env.top = Math.min(env.top, top);
+    env.bottom = Math.max(env.bottom, top + height);
+    return top + height;
   }
 
   // Notification Centre: one stack per app, newest on top, older ones peeking out below.
@@ -939,9 +916,7 @@
       const under = count >= 3 ? 2 : count === 2 ? 1 : 0;
       const end = y + m.h + under * 8;
       if (drawn && end > limit) return;
-      for (let k = under; k >= 1; k--) {
-        glassPanel(env, dev.margin + 10.5 * k, y + 8 * k, cw - 21 * k, m.h, RADIUS, { kind: 'ghost' });
-      }
+      drawBacks(env, dev.margin, y, cw, m.h, under);
       drawCard(env, front, dev.margin, y, cw, m, { badge: count > 1 ? count : 0 });
       drawn++;
       bottom = end;
@@ -1242,14 +1217,27 @@
     // "split": only the newest few stay open; the rest wait in Notification Centre below
     const split = LM.clamp(parseInt(st.screen.split, 10) || 0, 0, Math.max(0, st.rows.length - 1));
     if (!split) {
-      const fit = fitRows(env, st.rows, y0, limit, true);
-      drawList(env, fit.rows, y0, fit.pile);
+      drawList(env, st.rows, y0, limit);
       return;
     }
-    const bottom = drawList(env, st.rows.slice(0, split), y0, false);
+    // Reserve space for the centre heading and first stack before drawing.
+    const gap = 17.7 * k + env.btn + 7.5 * k;
+    const cw = env.W - env.dev.margin * 2;
+    let count = split;
+    let used = 0;
+    for (let i = 0; i < split; i++) {
+      const next = used + (i ? env.dev.gap : 0) + measureCard(env, st.rows[i], cw).h;
+      const reserve = gap + measureCard(env, st.rows[i + 1], cw).h + 16;
+      if (y0 + next + reserve > limit) {
+        count = i;
+        break;
+      }
+      used = next;
+    }
+    const bottom = drawList(env, st.rows.slice(0, count), y0, limit);
     const ncy = bottom + 17.7 * k + env.btn / 2;
     drawCentreHeader(env, (st.screen.ncTitle || '').trim() || 'Notification Centre', ncy);
-    drawStacks(env, st.rows.slice(split), ncy + env.btn / 2 + 7.5 * k, limit);
+    drawStacks(env, st.rows.slice(count), bottom + gap, limit);
   }
 
   function drawStack(env) {
@@ -1274,12 +1262,7 @@
     ctx.fillText(LM.clock(now), W / 2, 199 + dy);
     ctx.restore();
     env.top = Math.min(env.top, 80 + dy);
-    // Lock screen lists sit at the bottom; they only pile up once they overflow.
-    const avail = listLimit(env);
-    const fit = fitRows(env, st.rows, 232 + dy, avail, false);
-    const dry = listPlan(env, fit.rows, 0, fit.pile);
-    const y0 = Math.max(232 + dy, avail - dry.bottom);
-    drawList(env, fit.rows, y0, fit.pile);
+    drawList(env, st.rows, 232 + dy, listLimit(env), true);
     env.bottom = Math.max(env.bottom, 200 + dy);
   }
 
@@ -1385,11 +1368,6 @@
     for (const r of env.red) {
       const rng = LM.rng(LM.hash(`${r.key}:${st.redact.seed}`));
       ctx.save();
-      if (r.clipTop != null) {
-        ctx.beginPath();
-        ctx.rect(0, r.clipTop, env.W, env.H);
-        ctx.clip();
-      }
       if (mode === 'scribble') scribble(ctx, r, rng, st.redact.color, st.redact.leaky);
       else if (mode === 'blur') blurRedact(env, r);
       else if (mode === 'pixelate') pixelRedact(env, r);

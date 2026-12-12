@@ -12,7 +12,7 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 
 1. In **Generate**, choose a payment app, set the prices and hit **Print money**. **Undo** restores the last batch, including its caption.
 2. Open **Notifications** to change a payment, reorder the list or hide names. Use **Appearance** to set the wallpaper, phone and clock.
-3. Choose **Notifications** or **Full screen** above the preview. Click the image to zoom in. On a phone, tap the thumbnail in the bottom bar to check the result while editing.
+3. Choose **Alerts only** or **Full screen** above the preview. Click the image to zoom in. On a phone, tap the thumbnail in the bottom bar to check the result while editing.
 4. Download the PNG or copy the image. Use the shuffle and copy buttons beside the caption to pick a line for your post.
 
 ## What it does
@@ -23,7 +23,7 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 - **Hide the customer names.** Scribble, blur, pixelate or bar them, the way people do when they have customers.
 - **Pick the phone.** Lock screen, Notification Centre or an expanded app stack, in dark or light, at six iPhone sizes, with your clock, date and battery.
 - **Pick the wallpaper.** Use a built-in one or your own photo: upload it, drop it on the page or paste it. iPhone HEIC photos work too.
-- **Do the maths.** The ledger converts payments to US dollars and projects the hourly average over a year.
+- **Do the maths.** The ledger totals the batch in US dollars and projects the hourly average over a year.
 - **Write the caption.** It suggests the humble line to post with the screenshot.
 - **Save it.** Download a PNG, copy the image or copy the caption. On a phone it saves through the share sheet.
 
@@ -40,6 +40,10 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. Opening `index.html` straight from the folder works too.
+
+## Publishing changes
+
+After editing the stylesheet, scripts or site icon, run `node scripts/version-assets.mjs` and commit the updated `index.html` with the changed files. The version in each URL comes from the file contents, so returning visitors get the matching styles and scripts. Run `node scripts/version-assets.mjs --check` to verify the links without editing the page.
 
 ## What is where
 
