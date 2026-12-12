@@ -299,7 +299,6 @@
         tint: `rgba(255,255,255,${0.46 + 0.46 * g})`,
         btnTint: 'rgba(255,255,255,0.55)',
         ctrlTint: 'rgba(70,70,76,0.36)',
-        header: 'rgba(255,255,255,0.94)',
         badge: '#FFFFFF',
         badgeInk: '#4E4E4E',
       };
@@ -309,7 +308,6 @@
       body: '#FFFFFF',
       time: 'rgba(255,255,255,0.431)', // plus a little added light, see drawCard
       add: 8 + 30 * g, // how much the glass lifts a dark background behind it (0..255)
-      header: '#FFFFFF',
       badge: '#FEFEFE',
       badgeInk: '#4E4E4E',
     };
@@ -929,6 +927,28 @@
     return bottom;
   }
 
+  // Sample the cached wallpaper behind each label. A bright photo can have
+  // a dark bottom (or vice versa), regardless of the alert theme.
+  function wallpaperInk(env, x, y, width, height) {
+    const { ctx, L, W, H } = env;
+    const image = L.frost || L.clear;
+    const pixels = L.frostData ? L.frostData.data : L.clearData;
+    let sum = 0;
+    for (let row = 0; row < 3; row++) {
+      const py = Math.floor((y + (row + 0.5) * height / 3) * image.height / H);
+      for (let col = 0; col < 12; col++) {
+        const px = Math.floor((x + (col + 0.5) * width / 12) * image.width / W);
+        const i = (py * image.width + px) * 4;
+        sum += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+      }
+    }
+    const dark = sum / 36 > 155;
+    ctx.fillStyle = ctx.strokeStyle = dark ? '#19191c' : '#fff';
+    ctx.shadowColor = dark ? 'rgba(255,255,255,0.38)' : 'rgba(0,0,0,0.38)';
+    ctx.shadowBlur = 3 * S;
+    return dark;
+  }
+
   // ---------- header bits ----------
   function buttonInk(env, x, y) {
     return env.theme === 'light' ? vibrant(env, x, y, 0.47, 0.75) : '#FFFFFF';
@@ -956,10 +976,10 @@
   }
 
   function headerTitle(env, text, x, baseline, size, maxW) {
-    const { ctx, pal } = env;
+    const { ctx } = env;
     ctx.save();
     ctx.font = font(weights(env.st).header, size, true);
-    ctx.fillStyle = pal.header;
+    wallpaperInk(env, x, baseline - size, Math.min(maxW, ctx.measureText(text).width), size);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     let t = text;
@@ -1034,45 +1054,54 @@
     const sc = st.screen;
     const cy = dev.statusCy;
     ctx.save();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#FFFFFF';
     ctx.font = font(600, 17);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    const tstr = LM.clock(LM.nowDate(st));
-    const tcx = W * dev.timeX;
-    ctx.fillText(tstr, tcx, cy + 6.2);
-    if (sc.focus) {
-      const tw = ctx.measureText(tstr).width;
-      personGlyph(ctx, tcx + tw / 2 + 9, cy + 0.6, 1);
+    if (sc.layout === 'lock') {
+      // The large lock-screen clock already shows the time.
+      const x = W / 2;
+      wallpaperInk(env, x - 8, cy - 8, 16, 16);
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.arc(x, cy - 2, 4.8, Math.PI, 2 * Math.PI);
+      ctx.stroke();
+      rrect(ctx, x - 7.3, cy - 2.6, 14.6, 11.5, 2.6);
+      ctx.fill();
+    } else {
+      const tstr = LM.clock(LM.nowDate(st));
+      const tcx = W * dev.timeX;
+      wallpaperInk(env, tcx - 24, cy - 8, 48, 16);
+      ctx.fillText(tstr, tcx, cy + 6.2);
+      if (sc.focus) {
+        const tw = ctx.measureText(tstr).width;
+        personGlyph(ctx, tcx + tw / 2 + 9, cy + 0.6, 1);
+      }
     }
 
     const right = W - dev.statusRight;
-    // battery, with the percentage knocked out of the fill like iOS does it
+    // Keep the percentage legible on bright photos and at low charge.
     const bw = 25.5;
     const bh = 12.5;
     const level = LM.clamp(Math.round(sc.battery), 1, 100);
     const bx = right - bw - 2.6;
-    const oc = mk((bw + 3) * S, bh * S);
-    const o = oc.getContext('2d');
-    o.scale(S, S);
-    o.fillStyle = 'rgba(255,255,255,0.4)';
-    rrect(o, 0, 0, bw, bh, 4);
-    o.fill();
-    o.save();
-    rrect(o, 0, 0, bw, bh, 4);
-    o.clip();
-    o.fillStyle = level <= 20 ? '#FF453A' : '#FFFFFF';
-    o.fillRect(0, 0, bw * (level / 100), bh);
-    o.restore();
-    o.fillStyle = 'rgba(255,255,255,0.4)';
-    rrect(o, bw + 1, 4, 1.8, 4.5, 0.9);
-    o.fill();
-    o.globalCompositeOperation = 'destination-out';
-    o.font = font(700, level === 100 ? 9.5 : 11);
-    o.textAlign = 'center';
-    o.fillText(String(level), bw / 2, bh / 2 + 3.9);
-    ctx.drawImage(oc, bx, cy - bh / 2, bw + 3, bh);
+    const low = level <= 20;
+    const dark = wallpaperInk(env, right - 80, cy - 8, 80, 16);
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.translate(bx, cy - bh / 2);
+    ctx.fillStyle = dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.55)';
+    rrect(ctx, bw + 1, 4, 1.8, 4.5, 0.9);
+    ctx.fill();
+    rrect(ctx, 0, 0, bw, bh, 4);
+    ctx.clip();
+    ctx.fillStyle = low || dark ? 'rgba(30,30,32,0.66)' : 'rgba(255,255,255,0.62)';
+    ctx.fillRect(0, 0, bw, bh);
+    ctx.fillStyle = low ? '#FF453A' : dark ? '#19191c' : '#FFFFFF';
+    ctx.fillRect(0, 0, Math.max(1.5, bw * level / 100), bh);
+    ctx.fillStyle = low || dark ? '#FFFFFF' : '#19191c';
+    ctx.font = font(700, level === 100 ? 9.5 : 11);
+    ctx.fillText(String(level), bw / 2, bh / 2 + 3.9);
+    ctx.restore();
 
     // wifi: three rings and a wedge
     const wx = bx - 7 - 8;
@@ -1175,13 +1204,16 @@
     const { ctx, W, H, pal, st, dev } = env;
     const d = dev.ctrl;
     const cy = H - dev.ctrlY;
-    [dev.ctrlX, W - dev.ctrlX].forEach((cx, i) => {
+    const sc = st.screen;
+    for (const which of ['flashlight', 'camera']) {
+      if (!sc[which]) continue;
+      const cx = which === 'flashlight' ? dev.ctrlX : W - dev.ctrlX;
       glassPanel(env, cx - d / 2, cy - d / 2, d, d, d / 2, { kind: 'lens', tint: pal.ctrlTint, noShadow: true });
-      ctx.drawImage(controlGlyph(i === 0 ? 'flashlight' : 'camera', d), cx - d / 2, cy - d / 2, d, d);
-    });
-    if (st.screen.focus) {
+      ctx.drawImage(controlGlyph(which, d), cx - d / 2, cy - d / 2, d, d);
+    }
+    if (sc.focus) {
       ctx.save();
-      ctx.fillStyle = '#FFFFFF';
+      wallpaperInk(env, W / 2 - 45, cy - 9, 90, 18);
       ctx.font = font(500, 17);
       const label = 'Personal';
       const tw = ctx.measureText(label).width;
@@ -1193,17 +1225,22 @@
       ctx.fillText(label, x0 + 20, cy + 6);
       ctx.restore();
     }
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.94)';
-    rrect(ctx, W / 2 - 69.65, H - 13, 139.3, 5, 2.5);
-    ctx.fill();
-    ctx.restore();
-    env.bottomFull = H;
+    if (sc.homeBar) {
+      ctx.save();
+      wallpaperInk(env, W / 2 - 70, H - 13, 140, 5);
+      rrect(ctx, W / 2 - 69.65, H - 13, 139.3, 5, 2.5);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // ---------- layouts ----------
   const headerCy = (env) => env.dev.safeTop + 22;
-  const listLimit = (env) => env.H - (env.st.screen.controls ? env.dev.ctrlY + env.dev.ctrl / 2 + 20 : 24);
+  function listLimit({ H, st, dev }) {
+    const { flashlight, camera, focus, homeBar } = st.screen;
+    if (flashlight || camera || focus) return H - dev.ctrlY - dev.ctrl / 2 - 20;
+    return H - (homeBar ? 34 : 24);
+  }
 
   function drawExpanded(env) {
     const { st } = env;
@@ -1254,16 +1291,18 @@
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    wallpaperInk(env, W / 2 - 120, 80 + dy, 240, 120);
     ctx.font = font(600, 21, true);
     ctx.fillText(LM.longDate(now), W / 2, 101 + dy);
-    ctx.fillStyle = 'rgba(255,255,255,0.96)';
     ctx.font = font(700, 102, true);
     ctx.fillText(LM.clock(now), W / 2, 199 + dy);
     ctx.restore();
-    env.top = Math.min(env.top, 80 + dy);
     drawList(env, st.rows, 232 + dy, listLimit(env), true);
-    env.bottom = Math.max(env.bottom, 200 + dy);
+    // Only use the clock as the crop when the last alert has been removed.
+    if (!st.rows.length) {
+      env.top = 80 + dy;
+      env.bottom = 200 + dy;
+    }
   }
 
   // ---------- redaction ----------
@@ -1414,7 +1453,7 @@
     if (st.screen.layout === 'lock') drawLock(env);
     else if (st.screen.layout === 'stack') drawStack(env);
     else drawExpanded(env);
-    if (st.screen.controls) drawLockControls(env);
+    drawLockControls(env);
     applyRedactions(env);
 
     let crop = { x: 0, y: 0, w: W, h: H };

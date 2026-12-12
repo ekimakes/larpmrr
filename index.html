@@ -22,7 +22,7 @@
     .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; }
     canvas { max-width: 100%; }
   </style>
-  <link rel="stylesheet" href="styles.css?v=2430908984ac">
+  <link rel="stylesheet" href="styles.css?v=90b4ebe64077">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -49,8 +49,8 @@
       <div class="stage-head">
         <span class="live">Live preview</span>
         <div class="seg seg-dark" data-bind="crop" role="group" aria-label="Screenshot crop">
-          <button type="button" data-value="auto">Alerts only</button>
           <button type="button" data-value="full">Full screen</button>
+          <button type="button" data-value="auto">Alerts only</button>
         </div>
         <button type="button" class="icon-btn" id="expand" title="Enlarge preview" aria-label="Enlarge preview"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6"/></svg></button>
       </div>
@@ -201,33 +201,61 @@
       </div>
 
       <div id="design" role="tabpanel" aria-labelledby="tab-design" hidden>
-        <div class="group">
-          <h2>Wallpaper</h2>
-          <div class="walls" id="walls" role="radiogroup" aria-label="Wallpaper"></div>
-          <p class="hint wall-msg" id="wallMsg" role="status" hidden></p>
-          <p class="hint">Upload, drop or paste your own picture. HEIC works too.</p>
-          <div class="grid2">
-            <label class="field" data-photo>Photo position
-              <span class="range"><input type="range" min="0" max="100" data-bind="wall.focus"><output data-for="wall.focus"></output></span>
-            </label>
-            <label class="field">Background blur
-              <span class="range"><input type="range" min="0" max="30" data-bind="wall.blur"><output data-for="wall.blur"></output></span>
-            </label>
-            <label class="field">Extra dim
-              <span class="range"><input type="range" min="0" max="70" data-bind="wall.dim"><output data-for="wall.dim"></output></span>
-            </label>
-            <label class="field">Glass frosting
-              <span class="range"><input type="range" min="0" max="100" data-bind="wall.glass"><output data-for="wall.glass"></output></span>
-            </label>
+        <div class="group phone">
+          <div class="phone-heading">
+            <h2>Phone screen</h2>
+            <button type="button" class="btn btn-small btn-line" id="phonePreview" aria-haspopup="dialog"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>Preview</button>
           </div>
-        </div>
-        <div class="group">
-          <h2>Phone screen</h2>
           <div class="seg" data-bind="screen.layout" role="group" aria-label="Layout">
             <button type="button" data-value="expanded">Expanded app</button>
             <button type="button" data-value="stack">Notification Centre</button>
             <button type="button" data-value="lock">Lock screen</button>
           </div>
+          <label class="field model">Phone model
+            <select data-bind="screen.device">
+              <option value="pro17">iPhone 17 Pro, 17, 16 Pro (1206 × 2622)</option>
+              <option value="max">iPhone 17 Pro Max, 16 Pro Max (1320 × 2868)</option>
+              <option value="pro">iPhone 16, 15, 15 Pro, 14 Pro (1179 × 2556)</option>
+              <option value="plus">iPhone 16 Plus, 15 Pro Max (1290 × 2796)</option>
+              <option value="base">iPhone 13, 13 Pro, 14, 12 (1170 × 2532)</option>
+              <option value="max13">iPhone 13 Pro Max, 14 Plus (1284 × 2778)</option>
+            </select>
+          </label>
+          <div class="grid2 times">
+            <label class="field">Clock
+              <input type="time" data-bind="screen.time">
+            </label>
+            <label class="field"><span id="dateLabel">Date</span>
+              <input type="date" data-bind="screen.date">
+            </label>
+          </div>
+        </div>
+        <div class="group details">
+          <div class="phone-heading">
+            <h2>Phone details</h2>
+            <div class="seg" data-bind="crop" role="group" aria-label="Screenshot crop in Appearance">
+              <button type="button" data-value="full">Full screen</button>
+              <button type="button" data-value="auto">Alerts only</button>
+            </div>
+          </div>
+          <p class="hint" id="cropHint" role="status"></p>
+          <div class="switches">
+            <label class="switch">Status bar <input type="checkbox" data-bind="screen.statusBar" role="switch"></label>
+            <label class="field">Battery
+              <span class="range"><input type="range" min="1" max="100" data-bind="screen.battery"><output data-for="screen.battery"></output></span>
+            </label>
+          </div>
+          <canvas class="detail-bar" id="topDetail" aria-hidden="true"></canvas>
+          <div class="switches">
+            <label class="switch">Flashlight <input type="checkbox" data-bind="screen.flashlight" role="switch"></label>
+            <label class="switch">Camera <input type="checkbox" data-bind="screen.camera" role="switch"></label>
+            <label class="switch">Personal Focus <input type="checkbox" data-bind="screen.focus" role="switch"></label>
+            <label class="switch">Home bar <input type="checkbox" data-bind="screen.homeBar" role="switch"></label>
+          </div>
+          <canvas class="detail-bar" id="bottomDetail" aria-hidden="true"></canvas>
+        </div>
+        <div class="group">
+          <h2>Notification style</h2>
           <div class="grid2">
             <div class="field">Appearance
               <div class="seg" data-bind="screen.theme" role="group" aria-label="Appearance">
@@ -254,25 +282,6 @@
                 <button type="button" data-value="loose">Roomy</button>
               </div>
             </div>
-            <label class="field">Clock
-              <input type="time" data-bind="screen.time">
-            </label>
-            <label class="field">Date
-              <input type="date" data-bind="screen.date">
-            </label>
-            <label class="field">Battery
-              <span class="range"><input type="range" min="1" max="100" data-bind="screen.battery"><output data-for="screen.battery"></output></span>
-            </label>
-            <label class="field">Phone
-              <select data-bind="screen.device">
-                <option value="pro17">iPhone 17 Pro, 17, 16 Pro (1206 × 2622)</option>
-                <option value="max">iPhone 17 Pro Max, 16 Pro Max (1320 × 2868)</option>
-                <option value="pro">iPhone 16, 15, 15 Pro, 14 Pro (1179 × 2556)</option>
-                <option value="plus">iPhone 16 Plus, 15 Pro Max (1290 × 2796)</option>
-                <option value="base">iPhone 13, 13 Pro, 14, 12 (1170 × 2532)</option>
-                <option value="max13">iPhone 13 Pro Max, 14 Plus (1284 × 2778)</option>
-              </select>
-            </label>
             <label class="field" data-show="expanded">Group title
               <input type="text" data-bind="screen.header" maxlength="40" id="headerInput">
             </label>
@@ -289,10 +298,27 @@
           <p class="hint" data-show="expanded">Set a limit to stack older alerts under Notification Centre.</p>
           <div class="checks">
             <label><input type="checkbox" data-bind="screen.bold"> Bold Text is on <span class="fine">(the accessibility setting)</span></label>
-            <label><input type="checkbox" data-bind="screen.pile"> Stack older alerts when the screen fills up</label>
-            <label><input type="checkbox" data-bind="screen.statusBar"> Status bar <span class="fine">(full screen)</span></label>
-            <label><input type="checkbox" data-bind="screen.controls"> Flashlight, camera and home bar <span class="fine">(full screen)</span></label>
-            <label><input type="checkbox" data-bind="screen.focus"> Personal focus is on</label>
+            <label id="pileRow"><input type="checkbox" data-bind="screen.pile"> Stack older alerts when the screen fills up</label>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Wallpaper</h2>
+          <div class="walls" id="walls" role="radiogroup" aria-label="Wallpaper"></div>
+          <p class="hint wall-msg" id="wallMsg" role="status" hidden></p>
+          <p class="hint">Upload, drop or paste your own picture. HEIC works too.</p>
+          <div class="grid2">
+            <label class="field" data-photo>Photo position
+              <span class="range"><input type="range" min="0" max="100" data-bind="wall.focus"><output data-for="wall.focus"></output></span>
+            </label>
+            <label class="field">Background blur
+              <span class="range"><input type="range" min="0" max="30" data-bind="wall.blur"><output data-for="wall.blur"></output></span>
+            </label>
+            <label class="field">Extra dim
+              <span class="range"><input type="range" min="0" max="70" data-bind="wall.dim"><output data-for="wall.dim"></output></span>
+            </label>
+            <label class="field">Glass frosting
+              <span class="range"><input type="range" min="0" max="100" data-bind="wall.glass"><output data-for="wall.glass"></output></span>
+            </label>
           </div>
         </div>
       </div>
@@ -321,7 +347,7 @@
   <script src="js/icons.js?v=4834a93feacb"></script>
   <script src="js/wallpaper-thumbs.js?v=a1f448c9b2b5"></script>
   <script src="js/wallpapers.js?v=d6a5c2304c15"></script>
-  <script src="js/render.js?v=acda32721e9f"></script>
-  <script src="js/app.js?v=95ed103f61c2"></script>
+  <script src="js/render.js?v=20331b7c2d9f"></script>
+  <script src="js/app.js?v=1fabebdc8b28"></script>
 </body>
 </html>

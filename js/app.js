@@ -4,7 +4,7 @@
 
   // storage keys keep the tool's first name (LARP Mint) so saved settings survive the rename
   const KEY = 'larpmint:v1';
-  const VERSION = 3; // 2: real iOS 27 wallpapers replaced the drawn ones. 3: phone sizes and text spacing re-measured
+  const VERSION = 4; // v4 splits the old controls switch into three independent settings.
   const PHOTO_KEY = 'larpmint:photo';
   const ICON_KEY = 'larpmint:icon';
   const $ = (s, el) => (el || document).querySelector(s);
@@ -31,10 +31,10 @@
         time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
         date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
         battery: 54, header: '', ncTitle: 'Notification Centre', badge: '',
-        pile: true, statusBar: true, controls: true, focus: false,
+        pile: true, statusBar: true, flashlight: true, camera: true, homeBar: true, focus: false,
       },
       wall: { id: LM.DEFAULT_WALL.dark, photoId: '', blur: 0, dim: 0, glass: 50, focus: 50 },
-      crop: 'auto',
+      crop: 'full',
       serial: 4206900,
       caption: '',
       version: 0,
@@ -56,7 +56,11 @@
 
   let state = defaults();
   try {
-    state = merge(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null'));
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    state = merge(defaults(), saved);
+    if (state.version < 4 && saved?.screen?.controls === false) {
+      state.screen.flashlight = state.screen.camera = state.screen.homeBar = false;
+    }
   } catch (e) {
     /* start fresh */
   }
@@ -68,16 +72,19 @@
   state.version = VERSION;
 
   let saveTimer = 0;
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    try {
+      const copy = JSON.stringify(state, (k, v) => (k === 'photoImg' || k === 'iconImg' ? undefined : v));
+      localStorage.setItem(KEY, copy);
+    } catch (e) {
+      /* storage full or blocked; not fatal */
+    }
+  }
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        const copy = JSON.parse(JSON.stringify(state, (k, v) => (k === 'photoImg' || k === 'iconImg' ? undefined : v)));
-        localStorage.setItem(KEY, JSON.stringify(copy));
-      } catch (e) {
-        /* storage full or blocked; not fatal */
-      }
-    }, 300);
+    saveTimer = setTimeout(saveNow, 300);
   }
 
   // ---------- rendering ----------
@@ -90,6 +97,10 @@
   let sharp = true; // is the preview on screen a full-size render?
   let settleTimer = 0;
   let drawVer = 0;
+  // A reload immediately after a change can beat both the draw and the save.
+  window.addEventListener('pagehide', () => {
+    if (raf || saveTimer) saveNow();
+  });
   function schedule(scale) {
     nextScale = Math.min(nextScale, scale || quick);
     if (raf) return;
@@ -107,6 +118,7 @@
     const t0 = performance.now();
     const res = LM.render(state, work, scale);
     LM.cropTo(res, preview, 3);
+    drawDetails();
     const ms = performance.now() - t0;
     drawVer++;
     sharp = scale === 3;
@@ -128,6 +140,21 @@
       raf = 0;
       draw(3);
     } else if (!sharp) draw(3);
+  }
+
+  // Show the actual screen edges at a readable size next to their settings,
+  // including on phones where the main preview has scrolled out of sight.
+  function drawDetails() {
+    if ($('#design').hidden) return;
+    const dev = LM.device(state);
+    const k = work.width / dev.w;
+    function strip(canvas, y, height) {
+      if (canvas.width !== work.width) canvas.width = work.width;
+      if (canvas.height !== height * k) canvas.height = height * k;
+      canvas.getContext('2d').drawImage(work, 0, -y * k);
+    }
+    strip($('#topDetail'), 0, dev.safeTop);
+    strip($('#bottomDetail'), dev.h - 120, 120);
   }
 
   // Native dialog keeps keyboard focus inside the enlarged preview and
@@ -164,7 +191,7 @@
     peek.showModal();
     drawPeek();
   }
-  [dockPeek, $('#expand'), $('#shot')].forEach((button) => button.addEventListener('click', showPreview));
+  [dockPeek, $('#expand'), $('#shot'), $('#phonePreview')].forEach((button) => button.addEventListener('click', showPreview));
   peek.addEventListener('click', () => peek.close());
   window.addEventListener('resize', drawThumb);
 
@@ -180,6 +207,7 @@
       button.tabIndex = active ? 0 : -1;
       document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
     });
+    if (tab.id === 'tab-design') drawDetails();
     if (scrolled) controls.scrollIntoView({ block: 'start' });
   }
   tabs.forEach((tab, i) => {
@@ -254,7 +282,18 @@
         el.value = v == null ? '' : v;
       }
     });
-    $$('output[data-for]').forEach((o) => (o.textContent = get(o.dataset.for)));
+    $$('output[data-for]').forEach((o) => {
+      const path = o.dataset.for;
+      o.textContent = get(path) + (path === 'screen.battery' ? '%' : '');
+    });
+    $('#dateLabel').textContent = state.screen.layout === 'lock' ? 'Lock screen date' : 'Date for alerts';
+    $('#pileRow').hidden = state.screen.layout === 'stack';
+    const dev = LM.device(state);
+    const description = state.crop === 'auto'
+      ? 'Editing these details restores Full screen.'
+      : `Full screen saves a ${dev.w * LM.SCALE} × ${dev.h * LM.SCALE} PNG.`;
+    const hint = $('#cropHint');
+    if (hint.textContent !== description) hint.textContent = description;
     $$('[data-show]').forEach((el) => (el.hidden = el.dataset.show !== state.screen.layout));
     $$('[data-photo]').forEach((el) => (el.hidden = state.wall.id !== 'photo'));
     $('#inkRow').hidden = !(state.redact.mode === 'scribble' || state.redact.mode === 'bar');
@@ -263,7 +302,20 @@
     $('#headerInput').placeholder = LM.provider(state, first ? first.provider : state.provider).name;
   }
 
+  const phoneSettings = new Set([
+    'screen.layout', 'screen.device', 'screen.time', 'screen.battery', 'screen.statusBar',
+    'screen.flashlight', 'screen.camera', 'screen.homeBar', 'screen.focus',
+  ]);
   function onChange(path) {
+    const lock = state.screen.layout === 'lock';
+    if (phoneSettings.has(path) || (lock && path === 'screen.date')) {
+      const revealBar = !state.screen.statusBar && (path === 'screen.battery' || (!lock && path === 'screen.time'));
+      if (revealBar) {
+        state.screen.statusBar = true;
+        toast('Status bar turned on.');
+      }
+      state.crop = 'full';
+    }
     if (path === 'gen.count') resizeBatch();
     if (path.startsWith('screen.time') || path === 'screen.date' || path === 'screen.timeStyle') refreshTimes();
     if (path.startsWith('custom.')) {

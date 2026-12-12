@@ -12,7 +12,7 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 
 1. In **Generate**, choose a payment app, set the prices and hit **Print money**. **Undo** restores the last batch, including its caption.
 2. Open **Notifications** to change a payment, reorder the list or hide names. Use **Appearance** to set the wallpaper, phone and clock.
-3. Choose **Alerts only** or **Full screen** above the preview. Click the image to zoom in. On a phone, tap the thumbnail in the bottom bar to check the result while editing.
+3. Choose **Full screen** for the whole phone or **Alerts only** for a tight crop. Click the preview to enlarge it. On a phone, tap the thumbnail in the bottom bar while editing.
 4. Download the PNG or copy the image. Use the shuffle and copy buttons beside the caption to pick a line for your post.
 
 ## What it does
@@ -22,6 +22,7 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 - **Edit every notification.** Change any name, amount, message or time by hand.
 - **Hide the customer names.** Scribble, blur, pixelate or bar them, the way people do when they have customers.
 - **Pick the phone.** Lock screen, Notification Centre or an expanded app stack, in dark or light, at six iPhone sizes, with your clock, date and battery.
+- **Check the screen edges.** In **Appearance → Phone details**, the two close-ups show the actual top and bottom of the phone. Change a switch or move the battery slider to return to Full screen. Changing the battery also turns on the status bar. Personal Focus shows a label between the shortcuts and a small icon beside the status clock on Expanded app and Notification Centre. The flashlight, camera and home bar are independent visual settings for the screenshot.
 - **Pick the wallpaper.** Use a built-in one or your own photo: upload it, drop it on the page or paste it. iPhone HEIC photos work too.
 - **Do the maths.** The ledger totals the batch in US dollars and projects the hourly average over a year.
 - **Write the caption.** It suggests the humble line to post with the screenshot.
@@ -44,6 +45,8 @@ Then open http://localhost:8000. Opening `index.html` straight from the folder w
 ## Publishing changes
 
 After editing the stylesheet, scripts or site icon, run `node scripts/version-assets.mjs` and commit the updated `index.html` with the changed files. The version in each URL comes from the file contents, so returning visitors get the matching styles and scripts. Run `node scripts/version-assets.mjs --check` to verify the links without editing the page.
+
+With the local server running, `node scripts/test-phone.cjs` checks the phone controls across all six sizes and three layouts, both crops, PNG export and reloads. This optional test uses Chrome and the Playwright Node package.
 
 ## What is where
 
