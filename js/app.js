@@ -30,7 +30,7 @@
         leading: 'tight', bold: false, split: '',
         time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
         date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-        battery: 54, header: '', ncTitle: 'Notification Centre', badge: '',
+        battery: 54, carrier: 'T-Mobile', header: '', ncTitle: 'Notification Centre', badge: '',
         pile: true, statusBar: true, flashlight: true, camera: true, homeBar: true, focus: false,
       },
       wall: { id: LM.DEFAULT_WALL.dark, photoId: '', blur: 0, dim: 0, glass: 50, focus: 50 },
@@ -303,13 +303,14 @@
   }
 
   const phoneSettings = new Set([
-    'screen.layout', 'screen.device', 'screen.time', 'screen.battery', 'screen.statusBar',
+    'screen.layout', 'screen.device', 'screen.time', 'screen.battery', 'screen.statusBar', 'screen.carrier',
     'screen.flashlight', 'screen.camera', 'screen.homeBar', 'screen.focus',
   ]);
   function onChange(path) {
     const lock = state.screen.layout === 'lock';
     if (phoneSettings.has(path) || (lock && path === 'screen.date')) {
-      const revealBar = !state.screen.statusBar && (path === 'screen.battery' || (!lock && path === 'screen.time'));
+      const revealBar = !state.screen.statusBar &&
+        (path === 'screen.battery' || path === 'screen.carrier' || (!lock && path === 'screen.time'));
       if (revealBar) {
         state.screen.statusBar = true;
         toast('Status bar turned on.');

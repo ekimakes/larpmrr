@@ -22,7 +22,7 @@
     .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; }
     canvas { max-width: 100%; }
   </style>
-  <link rel="stylesheet" href="styles.css?v=90b4ebe64077">
+  <link rel="stylesheet" href="styles.css?v=512a7ace373f">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -245,6 +245,9 @@
               <span class="range"><input type="range" min="1" max="100" data-bind="screen.battery"><output data-for="screen.battery"></output></span>
             </label>
           </div>
+          <label class="field carrier" data-show="lock">Carrier name
+            <input type="text" data-bind="screen.carrier" maxlength="40" placeholder="Leave blank to hide" autocomplete="off" spellcheck="false">
+          </label>
           <canvas class="detail-bar" id="topDetail" aria-hidden="true"></canvas>
           <div class="switches">
             <label class="switch">Flashlight <input type="checkbox" data-bind="screen.flashlight" role="switch"></label>
@@ -347,7 +350,7 @@
   <script src="js/icons.js?v=4834a93feacb"></script>
   <script src="js/wallpaper-thumbs.js?v=a1f448c9b2b5"></script>
   <script src="js/wallpapers.js?v=d6a5c2304c15"></script>
-  <script src="js/render.js?v=20331b7c2d9f"></script>
-  <script src="js/app.js?v=1fabebdc8b28"></script>
+  <script src="js/render.js?v=f323f53cbb78"></script>
+  <script src="js/app.js?v=67fb64c63425"></script>
 </body>
 </html>

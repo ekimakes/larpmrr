@@ -22,6 +22,7 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 - **Edit every notification.** Change any name, amount, message or time by hand.
 - **Hide the customer names.** Scribble, blur, pixelate or bar them, the way people do when they have customers.
 - **Pick the phone.** Lock screen, Notification Centre or an expanded app stack, in dark or light, at six iPhone sizes, with your clock, date and battery.
+- **Set the carrier.** Choose **Appearance → Lock screen** and edit **Carrier name** under **Phone details**. Clear it to hide the name. Long names are shortened in the image to leave room for the padlock.
 - **Check the screen edges.** In **Appearance → Phone details**, the two close-ups show the actual top and bottom of the phone. Change a switch or move the battery slider to return to Full screen. Changing the battery also turns on the status bar. Personal Focus shows a label between the shortcuts and a small icon beside the status clock on Expanded app and Notification Centre. The flashlight, camera and home bar are independent visual settings for the screenshot.
 - **Pick the wallpaper.** Use a built-in one or your own photo: upload it, drop it on the page or paste it. iPhone HEIC photos work too.
 - **Do the maths.** The ledger totals the batch in US dollars and projects the hourly average over a year.

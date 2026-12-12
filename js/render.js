@@ -1049,6 +1049,50 @@
     ctx.fill();
   }
 
+  function drawCarrier(env) {
+    const { ctx, W, dev, st } = env;
+    let name = (st.screen.carrier || '').trim();
+    if (!name) return;
+    const x = dev.statusRight;
+    const maxWidth = W / 2 - 62 - x;
+    ctx.save();
+    ctx.font = font(st.screen.bold ? 700 : 500, 15);
+    ctx.textAlign = 'left';
+    if (ctx.measureText(name).width > maxWidth) {
+      const letters = clusters(name);
+      do {
+        letters.pop();
+        name = letters.join('').trimEnd() + '…';
+      } while (letters.length && ctx.measureText(name).width > maxWidth);
+    }
+    wallpaperInk(env, x, dev.statusCy - 8, ctx.measureText(name).width, 16);
+    ctx.fillText(name, x, dev.statusCy + 5.2);
+    ctx.restore();
+  }
+
+  // Apple iPhone User Guide, Lock status icon. The shackle has straight
+  // sides below its arch. Fill it with the body to avoid a seam at 1×.
+  function drawPadlock(env) {
+    const { ctx, W, dev } = env;
+    // Keep the top of the body on a pixel boundary at export resolution.
+    const x = W / 2 + 0.125;
+    const y = Math.floor(dev.statusCy * S) / S;
+    wallpaperInk(env, x - 7, y - 10, 14, 20);
+    const top = y - 5 / 3;
+    const arch = y - 4.625;
+    const outer = 5.04;
+    const inner = 3.29;
+    rrect(ctx, x - 6.625, top, 13.25, 11.25, 1.8);
+    ctx.moveTo(x - outer, top);
+    ctx.arc(x, arch, outer, Math.PI, 2 * Math.PI);
+    ctx.lineTo(x + outer, top);
+    ctx.lineTo(x + inner, top);
+    ctx.arc(x, arch, inner, 0, Math.PI, true);
+    ctx.lineTo(x - inner, top);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function drawStatusBar(env) {
     const { ctx, W, st, dev } = env;
     const sc = st.screen;
@@ -1058,15 +1102,8 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     if (sc.layout === 'lock') {
-      // The large lock-screen clock already shows the time.
-      const x = W / 2;
-      wallpaperInk(env, x - 8, cy - 8, 16, 16);
-      ctx.lineWidth = 2.3;
-      ctx.beginPath();
-      ctx.arc(x, cy - 2, 4.8, Math.PI, 2 * Math.PI);
-      ctx.stroke();
-      rrect(ctx, x - 7.3, cy - 2.6, 14.6, 11.5, 2.6);
-      ctx.fill();
+      drawCarrier(env);
+      drawPadlock(env);
     } else {
       const tstr = LM.clock(LM.nowDate(st));
       const tcx = W * dev.timeX;

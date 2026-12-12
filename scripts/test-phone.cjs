@@ -26,7 +26,15 @@ async function checkRenderer(page) {
       const sample = (rect) => ctx.getImageData(...rect).data;
       for (const layout of ['expanded', 'stack', 'lock']) {
         Object.assign(sc, { device, layout, statusBar: true, battery: 54, flashlight: true, camera: true, homeBar: true, focus: true });
+        sc.carrier = '';
         LM.render(st, canvas, 1);
+        const empty = sample([0, 0, w, dev.safeTop]);
+        sc.carrier = 'A very long network name that must fit';
+        LM.render(st, canvas, 1);
+        const labelled = sample([0, 0, w, dev.safeTop]);
+        const left = (i) => Math.floor(i / 4) % w < w / 2 - 32;
+        if (labelled.some((v, i) => v !== empty[i] && left(i)) !== (layout === 'lock') ||
+            labelled.some((v, i) => v !== empty[i] && !left(i))) results.push([device, layout, 'carrier']);
         const before = Object.values(regions).map(sample);
         for (const key of Object.keys(regions)) {
           const previous = sc[key];
@@ -61,6 +69,8 @@ async function checkEditor(page) {
     assert.equal(await page.locator('[data-bind="crop"] [data-value="full"][aria-pressed="true"]').count(), 2);
   };
   await page.click('#tab-design');
+  const carrier = page.getByLabel('Carrier name');
+  assert.equal(await carrier.isVisible(), false);
   await isFull();
   for (const key of ['flashlight', 'camera', 'homeBar', 'statusBar', 'focus']) {
     await crop();
@@ -83,10 +93,17 @@ async function checkEditor(page) {
   await checkExport(page);
   await page.click('[data-value="lock"]');
   await isFull();
+  await click('statusBar');
+  await crop();
+  await carrier.fill('BH Telecom');
+  await isFull();
+  assert.equal(await page.isChecked('[data-bind="screen.statusBar"]'), true);
+  await checkExport(page);
   await page.reload({ waitUntil: 'networkidle' });
   await isFull();
   const screen = await page.evaluate(() => LM.app.state.screen);
   assert.equal(screen.layout, 'lock');
+  assert.equal(screen.carrier, 'BH Telecom');
   assert.equal(screen.focus, true);
   assert.equal(screen.battery, 1);
   assert.equal(screen.flashlight || screen.camera || screen.homeBar, false);
