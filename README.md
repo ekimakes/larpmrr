@@ -6,7 +6,14 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 
 **Try it: [larpmrr.com](https://larpmrr.com)**
 
-![LarpMRR: the payment-app picker on the left, a phone full of payment notifications on the right](og.jpg)
+![The LarpMRR editor with the payment app picker and a live screenshot preview](og.jpg)
+
+## Make a screenshot
+
+1. In **Generate**, choose a payment app, set the prices and hit **Print money**. **Undo** restores the last batch, including its caption.
+2. Open **Notifications** to change a payment, reorder the list or hide names. Use **Appearance** to set the wallpaper, phone and clock.
+3. Choose **Notifications** or **Full screen** above the preview. Click the image to zoom in. On a phone, tap the thumbnail in the bottom bar to check the result while editing.
+4. Download the PNG or copy the image. Use the shuffle and copy buttons beside the caption to pick a line for your post.
 
 ## What it does
 
@@ -16,13 +23,13 @@ LarpMRR makes iPhone payment-notification screenshots that look like the real th
 - **Hide the customer names.** Scribble, blur, pixelate or bar them, the way people do when they have customers.
 - **Pick the phone.** Lock screen, Notification Centre or an expanded app stack, in dark or light, at six iPhone sizes, with your clock, date and battery.
 - **Pick the wallpaper.** Use a built-in one or your own photo: upload it, drop it on the page or paste it. iPhone HEIC photos work too.
-- **Do the maths.** A ledger adds up what is on screen and turns your best hour into a yearly number.
+- **Do the maths.** The ledger converts payments to US dollars and projects the hourly average over a year.
 - **Write the caption.** It suggests the humble line to post with the screenshot.
 - **Save it.** Download a PNG, copy the image or copy the caption. On a phone it saves through the share sheet.
 
 ## It runs in your browser
 
-There is no build step, no server and no account. Every screenshot is drawn on a canvas on your device, and nothing you type or upload leaves it. Your settings are kept in your browser's local storage. The only outside request is for the fonts, which load from Google Fonts.
+There is no build step, no server and no account. Every screenshot is drawn on a canvas on your device, and nothing you type or upload leaves it. Your settings are kept in your browser's local storage. Fonts load from Google Fonts. If the browser cannot open an HEIC image, the editor loads a converter from jsDelivr and processes the photo locally.
 
 ## Run it yourself
 
@@ -47,7 +54,7 @@ Then open http://localhost:8000. Opening `index.html` straight from the folder w
 
 ## Please don't
 
-This is a joke generator. Do not use it to mislead anyone who is making a decision with money on the line: an investor, a buyer, a lender, a customer, a platform or a tax office. That is fraud, not a flex. Every screenshot it makes is, as the header says, not legal tender.
+This is a parody tool. Never present a generated image as proof of revenue or use one to mislead an investor, buyer, lender, customer, platform or tax office.
 
 ## License
 

@@ -22,7 +22,7 @@
       appName: 'VibeCRM',
       me: 'Alex',
       custom: { name: 'My App', title: 'Cha-Ching! 🤑', body: 'You received {amount} from {name}', fmt: 'symbol' },
-      gen: { count: 8, prices: '19, 29, 49, 99', currency: 'mixed', span: 'hours', messy: true, subs: true, fails: false },
+      gen: { count: 6, prices: '19, 29, 49, 99', currency: 'mixed', span: 'hours', messy: true, subs: true, fails: false },
       rows: [],
       redact: { mode: 'scribble', color: '#FFFFFF', names: true, app: true, leaky: true, seed: 1 },
       screen: {
@@ -116,7 +116,6 @@
     }
     clearTimeout(settleTimer);
     if (!sharp) settleTimer = setTimeout(() => draw(3), 380);
-    drawPip();
     drawPeek();
     ledger();
     save();
@@ -131,40 +130,8 @@
     } else if (!sharp) draw(3);
   }
 
-  // Small floating copy of the preview for when the real one is scrolled away
-  // (narrow windows stack the preview above a long list of settings).
-  const pip = $('#pip');
-  const pipCanvas = $('canvas', pip);
-  let pipOn = false;
-  function drawPip() {
-    if (!pipOn || !preview.width) return;
-    const cssW = 132;
-    const cssH = Math.min(Math.round((cssW * preview.height) / preview.width), Math.round(window.innerHeight * 0.5));
-    const w = Math.round((cssH * preview.width) / preview.height);
-    const k = Math.min(3, window.devicePixelRatio || 1);
-    pipCanvas.width = Math.round(w * k);
-    pipCanvas.height = Math.round(cssH * k);
-    pipCanvas.style.width = w + 'px';
-    pipCanvas.style.height = cssH + 'px';
-    const x = pipCanvas.getContext('2d');
-    x.imageSmoothingQuality = 'high';
-    x.drawImage(preview, 0, 0, pipCanvas.width, pipCanvas.height);
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(
-      (entries) => {
-        pipOn = !entries[0].isIntersecting;
-        pip.hidden = !pipOn;
-        drawPip();
-      },
-      { threshold: 0.08 }
-    ).observe($('#shot'));
-  }
-  pip.addEventListener('click', () => $('#shot').scrollIntoView({ behavior: 'smooth', block: 'center' }));
-
-  // Narrow screens get a live thumbnail in the dock instead (a floating one would sit
-  // on top of the fields). Tapping it opens the preview over the page, so you can
-  // check a change without losing your place in the settings.
+  // Native dialog keeps keyboard focus inside the enlarged preview and
+  // returns it to the opener, whether that was the canvas or the mobile dock.
   const peek = $('#peek');
   const peekCanvas = $('canvas', peek);
   const dockPeek = $('#dockPeek');
@@ -187,25 +154,58 @@
   }
   function drawPeek() {
     drawThumb();
-    if (peek.hidden || !preview.width) return;
+    if (!peek.open || !preview.width) return;
     if (peekCanvas.width !== preview.width) peekCanvas.width = preview.width;
     if (peekCanvas.height !== preview.height) peekCanvas.height = preview.height;
     peekCanvas.getContext('2d').drawImage(preview, 0, 0);
   }
-  function setPeek(open) {
-    peek.hidden = !open;
-    document.body.classList.toggle('peeking', open);
-    if (open) {
-      drawPeek();
-      peek.focus();
-    } else dockPeek.focus();
+  function showPreview() {
+    ensureSharp();
+    peek.showModal();
+    drawPeek();
   }
-  dockPeek.addEventListener('click', () => setPeek(true));
-  peek.addEventListener('click', () => setPeek(false));
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !peek.hidden) setPeek(false);
-  });
+  [dockPeek, $('#expand'), $('#shot')].forEach((button) => button.addEventListener('click', showPreview));
+  peek.addEventListener('click', () => peek.close());
   window.addEventListener('resize', drawThumb);
+
+  // Tab changes only affect visibility. Keep fields mounted so that partial
+  // edits, file inputs and the current screenshot survive every switch.
+  const tabs = $$('[role="tab"]');
+  function selectTab(tab) {
+    const controls = $('.controls');
+    const scrolled = controls.getBoundingClientRect().top < 0;
+    tabs.forEach((button) => {
+      const active = button === tab;
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+      document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+    });
+    if (scrolled) controls.scrollIntoView({ block: 'start' });
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      const indices = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 };
+      if (!Object.hasOwn(indices, event.key)) return;
+      event.preventDefault();
+      const target = tabs[(indices[event.key] + tabs.length) % tabs.length];
+      selectTab(target);
+      target.focus();
+    });
+  });
+
+  // Use one tab stop per radio group. Arrow keys select adjacent choices.
+  $$('[role="radiogroup"]').forEach((group) => {
+    group.addEventListener('keydown', (event) => {
+      if (!event.target.matches('[role="radio"]')) return;
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const choices = $$('[role="radio"]', group);
+      choices[(choices.indexOf(event.target) + step + choices.length) % choices.length].click();
+      $('[aria-checked="true"]', group).focus();
+    });
+  });
 
   const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
   function compact(n) {
@@ -313,7 +313,7 @@
     box.innerHTML = LM.PROVIDER_ORDER.map((id) => {
       const p = LM.provider(state, id);
       const on = id === state.provider;
-      return `<button type="button" class="prov" role="radio" aria-checked="${on}" data-id="${id}">
+      return `<button type="button" class="prov" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-id="${id}">
         <img src="${iconURL(id)}" alt=""><span>${esc(id === 'custom' ? 'Your own app' : p.name)}</span></button>`;
     }).join('');
   }
@@ -326,7 +326,10 @@
     if (to === from) return;
     state.rows = state.rows.map((r) => (r.provider === from ? LM.convertRow(state, r, to) : r));
     state.provider = to;
-    refreshProviders();
+    $$('.prov').forEach((button) => {
+      button.setAttribute('aria-checked', String(button === b));
+      button.tabIndex = button === b ? 0 : -1;
+    });
     renderRows();
     syncBindings();
     schedule();
@@ -350,15 +353,15 @@
     return `<li class="row${tpl.kind === 'fail' ? ' is-fail' : ''}" data-id="${r.id}">
       <img src="${iconURL(r.provider)}" alt="">
       <div class="row-fields">
-        <select class="c3" data-f="provider" aria-label="App">${provOpts}</select>
-        <select class="c6" data-f="tpl" aria-label="Message">${tplOpts}</select>
+        <select class="c4" data-f="provider" aria-label="App">${provOpts}</select>
+        <select class="c5" data-f="tpl" aria-label="Message">${tplOpts}</select>
         <input class="c3" type="text" data-f="time" value="${esc(r.time)}" placeholder="${esc(LM.timeLabel(Object.assign({}, r, { time: '' }), state))}" aria-label="Time">
         ${own ? `<input class="c12" type="text" data-f="title" value="${esc(r.title)}" placeholder="Bold first line" aria-label="Bold first line">
         <input class="c12" type="text" data-f="body" value="${esc(r.body)}" placeholder="Message, e.g. You received {amount} from {name}" aria-label="Message text">` : ''}
-        <input class="c5" type="text" data-f="name" value="${esc(r.name)}" placeholder="Customer name" aria-label="Customer name">
+        <input class="c4" type="text" data-f="name" value="${esc(r.name)}" placeholder="Customer name" aria-label="Customer name">
         <input class="c3" type="text" inputmode="decimal" data-f="amount" value="${esc(r.amount)}" aria-label="Amount"${noAmt ? ' disabled' : ''}>
         <select class="c2" data-f="cur" aria-label="Currency"${noAmt ? ' disabled' : ''}>${curOpts}</select>
-        <div class="tools c2">
+        <div class="tools c3">
           <button type="button" data-act="up" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button>
           <button type="button" data-act="down" aria-label="Move down"${i === n - 1 ? ' disabled' : ''}>↓</button>
           <button type="button" data-act="del" aria-label="Remove">✕</button>
@@ -466,8 +469,20 @@
   }
 
   // ---------- print ----------
+  // Keep just one previous batch in memory. Printing replaces the entire
+  // rows array, so edits to the new batch cannot affect this snapshot.
+  const undoButtons = [$('#undo'), $('#dockUndo')];
+  let previousBatch;
   function print() {
+    previousBatch = {
+      rows: state.rows, caption: state.caption, serial: state.serial,
+      provider: state.provider, seed: state.redact.seed,
+    };
+    undoButtons.forEach((button) => (button.hidden = false));
     state.rows = LM.generate(state);
+    if ($('#dockPrint').offsetWidth && $('#shot').getBoundingClientRect().bottom < 0) {
+      toast('New batch ready. Tap the thumbnail to preview.');
+    }
     state.serial += 1 + Math.floor(Math.random() * 7);
     state.redact.seed = Math.floor(Math.random() * 1e6);
     serial();
@@ -486,6 +501,23 @@
       /* not allowed; fine */
     }
   }
+  function undoPrint() {
+    if (!previousBatch) return;
+    const { rows, caption, serial: number, provider, seed } = previousBatch;
+    Object.assign(state, { rows, caption, serial: number, provider });
+    state.redact.seed = seed;
+    state.gen.count = LM.clamp(rows.length, 1, 14);
+    $('#caption').textContent = caption;
+    previousBatch = null;
+    undoButtons.forEach((button) => (button.hidden = true));
+    serial();
+    refreshProviders();
+    renderRows();
+    syncBindings();
+    schedule();
+    toast('Previous batch restored.');
+  }
+  undoButtons.forEach((button) => button.addEventListener('click', undoPrint));
   $('#print').addEventListener('click', print);
   $('#dockPrint').addEventListener('click', print);
   $('#shot').addEventListener('animationend', () => $('#shot').classList.remove('brrr'));
@@ -507,11 +539,11 @@
   function refreshWalls() {
     const box = $('#walls');
     const items = LM.WALLPAPERS.map(
-      (w) => `<button type="button" class="wall" role="radio" aria-checked="${state.wall.id === w.id}" data-id="${w.id}">
+      (w) => `<button type="button" class="wall" role="radio" aria-checked="${state.wall.id === w.id}" tabindex="${state.wall.id === w.id ? 0 : -1}" data-id="${w.id}">
         <i style="background-image:url(${LM.wallpaperThumb(w.id, 100, 184)})"></i>${esc(w.label)}</button>`
     );
     if (state.wall.photoImg) {
-      items.push(`<button type="button" class="wall" role="radio" aria-checked="${state.wall.id === 'photo'}" data-id="photo">
+      items.push(`<button type="button" class="wall" role="radio" aria-checked="${state.wall.id === 'photo'}" tabindex="${state.wall.id === 'photo' ? 0 : -1}" data-id="photo">
         <i style="background-image:url(${state.wall.photoImg.src})"></i>Your photo</button>`);
     }
     items.push(`<label class="wall upload">
@@ -532,7 +564,10 @@
       LM.loadWall(wp.id).catch(() => {
         if (state.wall.id === wp.id) wallMsg(`The ${wp.label} wallpaper file is missing from the wallpapers folder.`, true);
       });
-    refreshWalls();
+    $$('#walls button').forEach((button) => {
+      button.setAttribute('aria-checked', String(button === b));
+      button.tabIndex = button === b ? 0 : -1;
+    });
     syncBindings();
     schedule();
   });
@@ -755,7 +790,7 @@
       return false;
     }
   })();
-  if (shareMode) $('#download').textContent = 'Save or share';
+  if (shareMode) $('#download span').textContent = 'Save or share';
 
   // Safari only opens the share sheet straight from a tap, with no waiting in
   // between, so the PNG is made ahead of time whenever the picture settles.
@@ -816,21 +851,12 @@
     }
   });
 
-  // The per-notification editor is long; phones start with it folded away.
-  const rowsGroup = $('#rowsGroup');
-  const toggleRows = $('#toggleRows');
-  function setRowsOpen(open) {
-    rowsGroup.classList.toggle('rows-closed', !open);
-    toggleRows.setAttribute('aria-expanded', String(open));
-    toggleRows.textContent = open ? 'Hide the list' : 'Edit each notification';
-  }
-  toggleRows.addEventListener('click', () => setRowsOpen(rowsGroup.classList.contains('rows-closed')));
-  setRowsOpen(false);
-
   // ---------- caption ----------
   function newCaption() {
     const { total, hours } = totals();
-    state.caption = LM.caption(state, total, hours);
+    let next = LM.caption(state, total, hours);
+    for (let i = 0; next === state.caption && i < 5; i++) next = LM.caption(state, total, hours);
+    state.caption = next;
     $('#caption').textContent = state.caption;
     save();
   }
@@ -853,11 +879,15 @@
     if (photo) state.wall.photoImg = photo;
     if (icon) state.custom.iconImg = icon;
     print();
+    previousBatch = null;
+    undoButtons.forEach((button) => (button.hidden = true));
+    selectTab(tabs[0]);
+    $('.options').open = false;
     refreshProviders();
     refreshWalls();
   });
 
-  // ---------- rosette (the seal on the note) ----------
+  // ---------- engraved background ----------
   function rosette() {
     const svg = $('#rosette');
     const curve = (R, r, d, turns, steps, rot) => {
