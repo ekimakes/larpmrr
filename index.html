@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#E4ECDF">
+  <meta name="apple-mobile-web-app-title" content="LarpMRR">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2314382A'/%3E%3Crect x='5.5' y='5.5' width='53' height='53' rx='8.5' fill='none' stroke='%23E4ECDF' stroke-width='1.6'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-weight='700' font-size='30' fill='%23F1F5EC'%3EL%3Ctspan fill='%23E8584C'%3E%24%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <title>LarpMRR: print revenue screenshots you never earned</title>
+  <meta name="description" content="Make iPhone payment notification screenshots for your totally real startup. Satire.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LarpMRR: print revenue screenshots you never earned">
+  <meta property="og:description" content="Make iPhone payment notification screenshots for your totally real startup. Satire.">
+  <meta property="og:url" content="https://larpmrr.com/">
+  <meta property="og:image" content="https://larpmrr.com/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="note">
+      <svg class="rosette" id="rosette" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div class="wordmark">
+        <h1>LarpMRR</h1>
+        <p class="tagline">Revenue screenshots for founders who are definitely making money.</p>
+      </div>
+      <div class="serial">
+        <span id="serial" aria-label="Serial number">LM 04206900 A</span>
+        <small>Not legal tender</small>
+      </div>
+    </div>
+  </header>
+
+  <main class="bench">
+    <section class="stage" aria-label="Preview">
+      <div class="stage-inner">
+        <div class="seg seg-dark" data-bind="crop" role="group" aria-label="Crop">
+          <button type="button" data-value="auto">Notifications only</button>
+          <button type="button" data-value="full">Full screen</button>
+        </div>
+        <div class="shot" id="shot">
+          <canvas id="preview" aria-label="Generated screenshot"></canvas>
+        </div>
+        <dl class="ledger">
+          <div>
+            <dt>On this screen</dt>
+            <dd id="total">$0</dd>
+          </div>
+          <div>
+            <dt>Extrapolated ARR <span class="fine">(best hour × 8,760)</span></dt>
+            <dd id="arr">$0</dd>
+          </div>
+        </dl>
+        <div class="actions">
+          <button type="button" class="btn btn-red" id="download">Download PNG</button>
+          <button type="button" class="btn btn-line" id="copyImg">Copy image</button>
+        </div>
+        <figure class="caption">
+          <blockquote id="caption">woke up to this 🥹</blockquote>
+          <figcaption>
+            <button type="button" class="link" id="copyCaption">Copy caption</button>
+            <button type="button" class="link" id="newCaption">Write another</button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Settings">
+      <div class="group">
+        <h2>Payment app</h2>
+        <div class="providers" id="providers" role="radiogroup" aria-label="Payment app"></div>
+
+        <div class="custom-app" id="customApp" hidden>
+          <div class="grid2">
+            <label class="field">App name
+              <input type="text" data-bind="custom.name" maxlength="40">
+            </label>
+            <label class="field">Amount looks like
+              <select data-bind="custom.fmt">
+                <option value="symbol">$19.38</option>
+                <option value="code">19.38 USD</option>
+                <option value="symbolCode">$19.38 USD</option>
+                <option value="smart">$29 (no cents)</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">Bold first line
+            <input type="text" data-bind="custom.title" maxlength="80">
+          </label>
+          <label class="field">Message
+            <input type="text" data-bind="custom.body" maxlength="200">
+          </label>
+          <p class="hint">Use {amount}, {name} and {app} and they fill in per notification.</p>
+          <label class="file">
+            <input type="file" accept="image/*" id="iconFile">
+            <span>Upload app icon</span>
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label class="field">Your product
+            <input type="text" data-bind="appName" maxlength="40" placeholder="VibeCRM">
+          </label>
+          <label class="field">Your name <span class="fine">(for Cal.com bookings)</span>
+            <input type="text" data-bind="me" maxlength="24" placeholder="Alex">
+          </label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Print a batch</h2>
+        <div class="grid2">
+          <label class="field">How many
+            <span class="range"><input type="range" min="1" max="14" step="1" data-bind="gen.count"><output data-for="gen.count"></output></span>
+          </label>
+          <label class="field">Price points
+            <input type="text" data-bind="gen.prices" inputmode="decimal" placeholder="19, 29, 49, 99">
+          </label>
+          <label class="field">Currency
+            <select data-bind="gen.currency">
+              <option value="mixed">Mixed (USD, EUR, GBP…)</option>
+              <option value="USD">USD only</option>
+              <option value="EUR">EUR only</option>
+              <option value="GBP">GBP only</option>
+            </select>
+          </label>
+          <label class="field">Spread over
+            <select data-bind="gen.span">
+              <option value="hour">The last hour</option>
+              <option value="hours">A few hours</option>
+              <option value="today">Today</option>
+              <option value="week">This week</option>
+            </select>
+          </label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" data-bind="gen.messy"> Add sales tax and exchange rates <span class="fine">(odd amounts read as real)</span></label>
+          <label><input type="checkbox" data-bind="gen.subs"> Mix in subscriptions</label>
+          <label><input type="checkbox" data-bind="gen.fails"> Slip in one failed payment <span class="fine">(nobody fakes those)</span></label>
+        </div>
+        <button type="button" class="btn btn-print" id="print">Print money</button>
+      </div>
+
+      <div class="group" id="rowsGroup">
+        <h2>Notifications <span class="count" id="rowCount"></span></h2>
+        <button type="button" class="btn btn-line btn-small toggle-rows" id="toggleRows" aria-expanded="false" aria-controls="rows">Edit each notification</button>
+        <p class="hint">Newest at the top. Leave the time empty to keep it in sync with the clock.</p>
+        <ol class="rows" id="rows"></ol>
+        <button type="button" class="btn btn-line btn-small" id="addRow">Add notification</button>
+      </div>
+
+      <div class="group">
+        <h2>Customer names</h2>
+        <div class="seg" data-bind="redact.mode" role="group" aria-label="How names appear">
+          <button type="button" data-value="none">Show</button>
+          <button type="button" data-value="scribble">Scribble</button>
+          <button type="button" data-value="blur">Blur</button>
+          <button type="button" data-value="pixelate">Pixelate</button>
+          <button type="button" data-value="bar">Bar</button>
+        </div>
+        <div class="row-inline" id="inkRow">
+          <span class="label">Ink</span>
+          <div class="swatches" data-bind="redact.color" role="group" aria-label="Ink colour">
+            <button type="button" data-value="#FFFFFF" style="--sw:#FFFFFF" aria-label="White"></button>
+            <button type="button" data-value="#000000" style="--sw:#000000" aria-label="Black"></button>
+            <button type="button" data-value="#FF3B30" style="--sw:#FF3B30" aria-label="Red"></button>
+            <button type="button" data-value="#FFD60A" style="--sw:#FFD60A" aria-label="Yellow"></button>
+          </div>
+          <button type="button" class="link" id="rescribble">Redraw</button>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" data-bind="redact.names"> Hide customer names</label>
+          <label><input type="checkbox" data-bind="redact.app"> Hide product and store names</label>
+          <label><input type="checkbox" data-bind="redact.leaky"> Sloppy scribble, a few letters peek out <span class="fine">(looks less staged)</span></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Phone screen</h2>
+        <div class="seg" data-bind="screen.layout" role="group" aria-label="Layout">
+          <button type="button" data-value="expanded">Expanded app</button>
+          <button type="button" data-value="stack">Notification Centre</button>
+          <button type="button" data-value="lock">Lock screen</button>
+        </div>
+        <div class="grid2">
+          <div class="field">Appearance
+            <div class="seg" data-bind="screen.theme" role="group" aria-label="Appearance">
+              <button type="button" data-value="dark">Dark</button>
+              <button type="button" data-value="light">Light</button>
+            </div>
+          </div>
+          <div class="field">Time stamps
+            <div class="seg" data-bind="screen.timeStyle" role="group" aria-label="Time stamps">
+              <button type="button" data-value="relative">2m ago</button>
+              <button type="button" data-value="clock">9:12 AM</button>
+            </div>
+          </div>
+          <div class="field">Text size
+            <div class="seg" data-bind="screen.textSize" role="group" aria-label="Text size">
+              <button type="button" data-value="s">Smaller</button>
+              <button type="button" data-value="m">Default</button>
+              <button type="button" data-value="l">Larger</button>
+            </div>
+          </div>
+          <div class="field">Line spacing
+            <div class="seg" data-bind="screen.leading" role="group" aria-label="Line spacing">
+              <button type="button" data-value="tight">Standard</button>
+              <button type="button" data-value="loose">Roomy</button>
+            </div>
+          </div>
+          <label class="field">Clock
+            <input type="time" data-bind="screen.time">
+          </label>
+          <label class="field">Date
+            <input type="date" data-bind="screen.date">
+          </label>
+          <label class="field">Battery
+            <span class="range"><input type="range" min="1" max="100" data-bind="screen.battery"><output data-for="screen.battery"></output></span>
+          </label>
+          <label class="field">Phone
+            <select data-bind="screen.device">
+              <option value="pro17">iPhone 17 Pro, 17, 16 Pro (1206 × 2622)</option>
+              <option value="max">iPhone 17 Pro Max, 16 Pro Max (1320 × 2868)</option>
+              <option value="pro">iPhone 16, 15, 15 Pro, 14 Pro (1179 × 2556)</option>
+              <option value="plus">iPhone 16 Plus, 15 Pro Max (1290 × 2796)</option>
+              <option value="base">iPhone 13, 13 Pro, 14, 12 (1170 × 2532)</option>
+              <option value="max13">iPhone 13 Pro Max, 14 Plus (1284 × 2778)</option>
+            </select>
+          </label>
+          <label class="field" data-show="expanded">Group title
+            <input type="text" data-bind="screen.header" maxlength="40" id="headerInput">
+          </label>
+          <label class="field" data-show="expanded">Keep open only the newest
+            <input type="number" min="0" max="12" data-bind="screen.split" placeholder="all of them">
+          </label>
+          <label class="field" data-show="stack">Header
+            <input type="text" data-bind="screen.ncTitle" maxlength="40">
+          </label>
+          <label class="field" data-show="stack">Badge on the first stack
+            <input type="number" min="0" max="999" data-bind="screen.badge" placeholder="auto">
+          </label>
+        </div>
+        <p class="hint" data-show="expanded">Set a number there and the older ones stack up under a Notification Centre heading, the way a busy lock screen looks.</p>
+        <p class="hint">Roomy line spacing is what phones set to Hindi, Arabic, Thai and similar languages use. Real screenshots come in both.</p>
+        <div class="checks">
+          <label><input type="checkbox" data-bind="screen.bold"> Bold Text is on <span class="fine">(the accessibility setting)</span></label>
+          <label><input type="checkbox" data-bind="screen.pile"> Pile the last two at the bottom, like a long list</label>
+          <label><input type="checkbox" data-bind="screen.statusBar"> Status bar <span class="fine">(full screen)</span></label>
+          <label><input type="checkbox" data-bind="screen.controls"> Flashlight, camera and home bar <span class="fine">(full screen)</span></label>
+          <label><input type="checkbox" data-bind="screen.focus"> Personal focus is on</label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Wallpaper</h2>
+        <div class="walls" id="walls" role="radiogroup" aria-label="Wallpaper"></div>
+        <p class="hint wall-msg" id="wallMsg" role="status" hidden></p>
+        <p class="hint">Use your own: choose Upload, drop a picture anywhere on this page, or paste one. iPhone HEIC photos work too.</p>
+        <div class="grid2">
+          <label class="field" data-photo>Photo position
+            <span class="range"><input type="range" min="0" max="100" data-bind="wall.focus"><output data-for="wall.focus"></output></span>
+          </label>
+          <label class="field">Background blur
+            <span class="range"><input type="range" min="0" max="30" data-bind="wall.blur"><output data-for="wall.blur"></output></span>
+          </label>
+          <label class="field">Extra dim
+            <span class="range"><input type="range" min="0" max="70" data-bind="wall.dim"><output data-for="wall.dim"></output></span>
+          </label>
+          <label class="field">Glass frosting
+            <span class="range"><input type="range" min="0" max="100" data-bind="wall.glass"><output data-for="wall.glass"></output></span>
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p>Not legal tender. Not affiliated with Dodo Payments, Lemon Squeezy, RevenueCat, Stripe, Gumroad, Shopify, PayPal, Polar, Whop or Cal.com;
+      their icons and names belong to them. Built for roasting revenue LARPers, not for scamming anyone.</p>
+    <button type="button" class="link" id="reset">Start over</button>
+  </footer>
+
+  <div class="dock" id="dock">
+    <button type="button" class="dock-peek" id="dockPeek" aria-label="Show the preview"><canvas></canvas></button>
+    <button type="button" class="btn btn-print" id="dockPrint">Print money</button>
+    <button type="button" class="btn btn-save" id="dockSave">Save</button>
+  </div>
+  <button type="button" class="pip" id="pip" aria-label="Scroll back to the preview" hidden><canvas></canvas></button>
+  <button type="button" class="peek" id="peek" aria-label="Close the preview" hidden><canvas></canvas><span>Tap anywhere to go back</span></button>
+  <div class="dropzone" aria-hidden="true"><span>Drop it to use as the wallpaper</span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/icon-data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/wallpaper-thumbs.js"></script>
+  <script src="js/wallpapers.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

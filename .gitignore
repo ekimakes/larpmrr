@@ -1,0 +1,10 @@
+# Not part of the site: the promo video's working files, renders, reference screenshots and local tooling
+promo/
+promo2/
+out/
+samples/
+.claude/
+deploy.sh
+.wrangler/
+node_modules/
+.DS_Store
